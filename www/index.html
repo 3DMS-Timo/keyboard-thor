@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Keyboard Hulp</title>
+<meta name="claude:search" content="Oefenapp voor keyboard: zoek een liedje op naam en zie alle noten met letters op een keyboard met 61 toetsen. Elke noot krijgt een gekleurd lettersticker op de juiste toets, met een LCD-scherm, stap-voor-stap of automatisch afspelen, oefenmodus, eigen liedjes en MIDI-import. Lijkt op een thuiskeyboard met lettertjes op de toetsen.">
+<meta name="theme-color" content="#1c1d21">
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><rect x="1" y="5" width="30" height="22" rx="4" fill="#1c1d21"/><rect x="4" y="12" width="24" height="12" rx="1.5" fill="#fff"/><g fill="#1c1d21"><rect x="8.5" y="12" width="2.4" height="7"/><rect x="13" y="12" width="2.4" height="7"/><rect x="19.6" y="12" width="2.4" height="7"/></g><circle cx="7" cy="9" r="1.6" fill="#e03a3e"/><circle cx="11.5" cy="9" r="1.6" fill="#f08a24"/><circle cx="16" cy="9" r="1.6" fill="#f6c915"/></svg>
+    <span>Keyboard Hulp</span>
+  </div>
+  <div class="search" role="search">
+    <svg class="glass" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+    <input id="q" type="search" placeholder="Welk liedje wil je spelen?" autocomplete="off" spellcheck="false" aria-label="Zoek een liedje op naam" aria-controls="results" aria-expanded="false">
+    <div id="results" class="results" role="listbox" aria-label="Liedjes" hidden></div>
+  </div>
+  <nav class="tools" aria-label="Acties">
+    <button id="btnNew" class="btn ghost" type="button"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>Nieuw</button>
+    <button id="btnMidi" class="btn ghost" type="button"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>MIDI</button>
+    <button id="btnSettings" class="btn ghost icon" type="button" aria-label="Instellingen"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="16" cy="7" r="2.4" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="10" cy="17" r="2.4" fill="none" stroke="currentColor" stroke-width="2.2"/></svg></button>
+    <input id="midiFile" type="file" accept=".mid,.midi,audio/midi,audio/x-midi" hidden>
+  </nav>
+</header>
+
+<main>
+  <section class="song-head">
+    <div class="titles">
+      <h1 id="songTitle">Keyboard Hulp</h1>
+      <p id="songMeta" class="meta"></p>
+    </div>
+    <div class="song-actions">
+      <div class="transpose" role="group" aria-label="Transponeren">
+        <button id="trDown" class="btn sq" type="button" aria-label="Halve toon lager">&minus;</button>
+        <span id="trVal" class="tr-val">Toonhoogte 0</span>
+        <button id="trUp" class="btn sq" type="button" aria-label="Halve toon hoger">+</button>
+      </div>
+      <button id="btnEdit" class="btn ghost" type="button">Bewerken</button>
+    </div>
+  </section>
+
+  <section class="instrument" aria-label="Keyboard met 61 toetsen">
+    <div class="panel">
+      <div class="grille" aria-hidden="true"></div>
+      <div class="lcd" aria-live="polite">
+        <div class="lcd-top"><span id="lcdSong"></span><span id="lcdPos"></span></div>
+        <div class="lcd-main"><span id="lcdNote">&nbsp;</span><span id="lcdNext"></span></div>
+      </div>
+      <div class="panel-side">
+        <div class="zoom" role="group" aria-label="Weergave van het keyboard">
+          <button id="zoomAll" type="button" aria-pressed="true">61 toetsen</button>
+          <button id="zoomSong" type="button" aria-pressed="false">Inzoomen</button>
+        </div>
+        <div class="grille" aria-hidden="true"></div>
+      </div>
+    </div>
+    <div id="keysWrap" class="keys-wrap">
+      <svg id="keys" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Keyboard van C2 tot C7"></svg>
+    </div>
+  </section>
+
+  <section class="transport" aria-label="Bediening">
+    <div class="deck">
+      <button id="btnPrev" class="btn round" type="button" aria-label="Vorige noot"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 5 8 12l7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button id="btnPlay" class="btn primary" type="button"><svg class="i-play" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/></svg><svg class="i-pause" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6.5 4.5h4v15h-4zM13.5 4.5h4v15h-4z" fill="currentColor"/></svg><span id="playLabel">Afspelen</span></button>
+      <button id="btnNext" class="btn round" type="button" aria-label="Volgende noot"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button id="btnRestart" class="btn ghost" type="button">Opnieuw</button>
+    </div>
+    <div class="opts">
+      <label class="switch"><input id="practice" type="checkbox"><span class="track" aria-hidden="true"></span>Oefenen: wacht op de juiste toets</label>
+      <label class="tempo" for="tempo">Tempo <input id="tempo" type="range" min="40" max="200" step="2" value="100"> <output id="tempoVal" for="tempo">100</output>&nbsp;BPM</label>
+      <label class="switch"><input id="sound" type="checkbox" checked><span class="track" aria-hidden="true"></span>Geluid</label>
+    </div>
+  </section>
+
+  <section class="sheet" aria-label="Alle noten van het liedje">
+    <div class="sheet-head">
+      <h2>Alle noten</h2>
+      <p id="sheetHint" class="meta">Tik op een noot om erheen te springen. Hoe breder het vakje, hoe langer de noot.</p>
+    </div>
+    <div id="sheet" class="lines"></div>
+  </section>
+</main>
+
+<dialog id="editor" class="dlg" aria-labelledby="edHeading">
+  <form id="edForm" method="dialog">
+    <h2 id="edHeading">Nieuw liedje</h2>
+    <div id="edMidi" class="field" hidden>
+      <label for="edPart">Melodie uit MIDI-spoor</label>
+      <select id="edPart"></select>
+      <p id="edMidiInfo" class="hint"></p>
+    </div>
+    <div class="row2">
+      <div class="field">
+        <label for="edTitle">Naam van het liedje</label>
+        <input id="edTitle" type="text" maxlength="80" required>
+      </div>
+      <div class="field small">
+        <label for="edBpm">Tempo (BPM)</label>
+        <input id="edBpm" type="number" min="40" max="220" value="100">
+      </div>
+    </div>
+    <div class="field">
+      <label for="edBy">Componist of bron (mag leeg)</label>
+      <input id="edBy" type="text" maxlength="80">
+    </div>
+    <div class="field">
+      <label for="edNotes">Noten</label>
+      <textarea id="edNotes" rows="7" spellcheck="false" autocapitalize="characters" placeholder="C4 D4 E4 F4 G4:2 G4:2 | A4 A4 A4 A4 G4:4"></textarea>
+      <p id="edCheck" class="check" aria-live="polite"></p>
+    </div>
+    <details class="help">
+      <summary>Hoe schrijf ik noten?</summary>
+      <ul>
+        <li>Letter + octaaf: <code>C4 D4 E4</code>. De middelste C is <code>C4</code>. Laat je het octaaf weg, dan geldt het vorige.</li>
+        <li>Zwarte toetsen: <code>F#4</code> of <code>Fis4</code>, <code>Bb3</code> of <code>Bes3</code>.</li>
+        <li>Lengte in tellen achter een dubbelpunt: <code>G4:2</code> halve noot, <code>E4:0.5</code> achtste, <code>C4:4</code> hele noot. Zonder lengte = 1 tel.</li>
+        <li>Rust: <code>R</code> of <code>R:2</code>. Nieuwe regel: <code>|</code> of Enter.</li>
+        <li>Do Re Mi mag ook: <code>Do4 Re Mi Fa Sol La Si</code>.</li>
+      </ul>
+    </details>
+    <div class="dlg-actions">
+      <button id="edDelete" class="btn danger" type="button">Verwijderen</button>
+      <span class="spacer"></span>
+      <button id="edCancel" class="btn ghost" type="button">Annuleren</button>
+      <button id="edSave" class="btn primary" type="submit">Opslaan</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="settings" class="dlg" aria-labelledby="setHeading">
+  <form method="dialog">
+    <h2 id="setHeading">Instellingen</h2>
+    <fieldset>
+      <legend>Namen van de noten</legend>
+      <label class="radio"><input type="radio" name="naming" value="letters"> Letters: C D E F G A B</label>
+      <label class="radio"><input type="radio" name="naming" value="solfege"> Do Re Mi Fa Sol La Si</label>
+    </fieldset>
+    <fieldset>
+      <legend>Zwarte toetsen</legend>
+      <label class="radio"><input type="radio" name="acc" value="sharp"> Met kruis: C&#9839; D&#9839; F&#9839;</label>
+      <label class="radio"><input type="radio" name="acc" value="flat"> Met mol: D&#9837; E&#9837; G&#9837;</label>
+    </fieldset>
+    <fieldset>
+      <legend>Weergave</legend>
+      <label class="check"><input type="checkbox" id="setOctave"> Octaafnummer tonen (C4 = middelste C)</label>
+      <label class="check"><input type="checkbox" id="setColors"> Elke noot een eigen kleur</label>
+      <label class="check"><input type="checkbox" id="setAllLabels"> Letters op alle toetsen</label>
+    </fieldset>
+    <fieldset>
+      <legend>Echt keyboard aansluiten</legend>
+      <div class="midi-row"><button id="btnMidiIn" class="btn ghost" type="button">MIDI-keyboard verbinden</button><span id="midiStatus" class="meta"></span></div>
+      <p class="hint">Sluit je keyboard met een USB-kabel aan (werkt in de Windows-app). Zet daarna <b>Oefenen</b> aan: de app gaat vanzelf naar de volgende noot als je de juiste toets speelt.</p>
+    </fieldset>
+    <p class="hint">De ingebouwde liedjes zijn traditioneel of vrij van auteursrecht. Eigen liedjes en instellingen blijven op dit toestel.</p>
+    <div class="dlg-actions"><span class="spacer"></span><button class="btn primary" value="close">Klaar</button></div>
+  </form>
+</dialog>
+
+<div id="toast" class="toast" role="status" hidden></div>
+
+<script src="songs.js"></script>
+<script src="music.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
