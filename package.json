@@ -1,0 +1,54 @@
+{
+  "name": "keyboard-hulp",
+  "version": "1.0.0",
+  "description": "Zoek een liedje en zie alle noten met letters op een keyboard met 61 toetsen.",
+  "main": "main.js",
+  "author": "Keyboard Hulp",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win --x64 --publish never",
+    "android:add": "cap add android",
+    "android:sync": "cap sync android"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^9.1.1",
+    "@capacitor/cli": "^9.1.1",
+    "@capacitor/core": "^9.1.1",
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.keyboardhulp.app",
+    "productName": "Keyboard Hulp",
+    "copyright": "Keyboard Hulp",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "app-icon.png",
+      "www/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "icon": "app-icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "Keyboard Hulp",
+      "artifactName": "KeyboardHulp-Setup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "KeyboardHulp-Portable-${version}.${ext}"
+    }
+  }
+}

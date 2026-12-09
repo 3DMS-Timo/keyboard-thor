@@ -1,0 +1,9 @@
+{
+  "appId": "com.keyboardhulp.app",
+  "appName": "Keyboard Hulp",
+  "webDir": "www",
+  "backgroundColor": "#ffffff",
+  "android": {
+    "allowMixedContent": false
+  }
+}
