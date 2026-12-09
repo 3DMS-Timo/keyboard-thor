@@ -621,6 +621,137 @@
     if (d && d.length >= 3 && (d[0] & 0xf0) === 0x90 && d[2] > 0) keyPlayed(d[1], true);
   }
 
+  /* ---------- Back-up van eigen liedjes ---------- */
+  // Gewone tekst (geen JSON), zodat hij heel blijft in mail, chat of een notitie-app.
+  var isNative = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
+  var bkMode = 'export';
+
+  function backupText() {
+    var lines = ['Keyboard Hulp back-up', 'Gemaakt op ' + new Date().toLocaleDateString('nl-BE') + ', ' + mySongs.length + (mySongs.length === 1 ? ' liedje' : ' liedjes'), ''];
+    mySongs.forEach(function (s) {
+      lines.push('Liedje: ' + s.title);
+      if (s.by) lines.push('Door: ' + s.by);
+      lines.push('Tempo: ' + (s.bpm || 100));
+      lines.push(String(s.notes || '').replace(/\r/g, ''));
+      lines.push('Einde', '');
+    });
+    return lines.join('\n');
+  }
+
+  function parseBackup(text) {
+    var found = [], cur = null;
+    String(text || '').replace(/\r/g, '').split('\n').forEach(function (raw) {
+      var line = raw.trim(), m;
+      if ((m = /^liedje\s*:\s*(.*)$/i.exec(line))) { cur = { title: m[1].trim().slice(0, 80), by: '', bpm: 100, lines: [] }; found.push(cur); return; }
+      if (!cur || !line) return;
+      if (/^einde$/i.test(line)) { cur = null; return; }
+      if ((m = /^door\s*:\s*(.*)$/i.exec(line))) { cur.by = m[1].trim().slice(0, 80); return; }
+      if ((m = /^tempo\s*:\s*(\d+)/i.exec(line))) { cur.bpm = Math.max(40, Math.min(220, +m[1])); return; }
+      cur.lines.push(line);
+    });
+    return found.map(function (s) {
+      var p = M.parseNotes(s.lines.join('\n'));
+      return { title: s.title, by: s.by, bpm: s.bpm, notes: M.eventsToText(p.events), count: p.events.filter(function (e) { return !e.rest; }).length };
+    }).filter(function (s) { return s.title && s.count > 0; });
+  }
+
+  function restoreSongs(list) {
+    var res = { added: 0, same: 0, renamed: 0 };
+    var stamp = Date.now().toString(36);
+    // Achterstevoren toevoegen, zodat de volgorde gelijk is aan die van de back-up.
+    list.slice().reverse().forEach(function (b, i) {
+      var t = b.title.toLowerCase();
+      var dup = mySongs.some(function (s) { return s.notes === b.notes && s.title.toLowerCase().indexOf(t) === 0; });
+      if (dup) { res.same++; return; }
+      var title = b.title;
+      if (mySongs.some(function (s) { return s.title.toLowerCase() === t; })) { title = (b.title + ' (uit back-up)').slice(0, 80); res.renamed++; }
+      mySongs.unshift({ id: 'mijn-' + stamp + '-' + i, own: true, cat: 'Mijn liedjes', title: title, by: b.by, bpm: b.bpm, aliases: [], notes: b.notes });
+      res.added++;
+    });
+    if (res.added) store.set('songs', mySongs);
+    return res;
+  }
+
+  function bkStatus(msg, cls) { var el = $('bkCheck'); el.className = 'check' + (cls ? ' ' + cls : ''); el.textContent = msg; }
+
+  function openBackup(mode) {
+    bkMode = mode;
+    var exp = mode === 'export';
+    var ta = $('bkText');
+    $('bkHeading').textContent = exp ? 'Back-up maken' : 'Back-up terugzetten';
+    $('bkLabel').textContent = exp ? 'Je back-up' : 'Plak hier je back-up';
+    $('bkFileRow').hidden = exp;
+    $('bkSaveFile').hidden = !exp || isNative;
+    $('bkMain').textContent = exp ? 'Kopiëren' : 'Terugzetten';
+    ta.readOnly = exp;
+    ta.placeholder = exp ? '' : 'Liedje: Mijn liedje\nTempo: 100\nC4 D4 E4 F4 G4:2\nEinde';
+    if (exp) {
+      ta.value = mySongs.length ? backupText() : '';
+      $('bkIntro').textContent = mySongs.length
+        ? 'Hierin staan al je eigen liedjes. Kopieer de tekst en bewaar hem ergens veilig: stuur hem naar jezelf via mail of WhatsApp, of plak hem in een notitie.'
+        : 'Je hebt nog geen eigen liedjes om te bewaren. Ingebouwde liedjes hoef je niet te bewaren: die zitten altijd in de app.';
+      $('bkMain').disabled = !mySongs.length;
+      $('bkSaveFile').disabled = !mySongs.length;
+      bkStatus(mySongs.length ? mySongs.length + (mySongs.length === 1 ? ' liedje' : ' liedjes') + ' in deze back-up.' : '');
+    } else {
+      ta.value = '';
+      $('bkIntro').textContent = 'Plak de tekst van een back-up of kies een back-upbestand. Liedjes die je al hebt, worden overgeslagen. Niets wordt overschreven.';
+      checkRestore();
+    }
+    if (!$('backup').open) $('backup').showModal();
+  }
+
+  function checkRestore() {
+    var list = parseBackup($('bkText').value);
+    $('bkMain').disabled = !list.length;
+    if (!$('bkText').value.trim()) bkStatus('');
+    else if (!list.length) bkStatus('Geen liedjes gevonden. Een back-up bevat regels zoals "Liedje: ..." met de noten eronder.', 'bad');
+    else bkStatus(list.length + (list.length === 1 ? ' liedje' : ' liedjes') + ' gevonden: ' + list.map(function (s) { return s.title; }).slice(0, 5).join(', ') + (list.length > 5 ? ', …' : '') + '.', 'ok');
+    return list;
+  }
+
+  function copyBackup() {
+    var ta = $('bkText');
+    function fallback() {
+      ta.focus(); ta.select(); ta.setSelectionRange(0, ta.value.length);
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      return ok;
+    }
+    function done(ok) {
+      if (ok) bkStatus('Gekopieerd. Plak de back-up nu in een mail, chat of notitie.', 'ok');
+      else bkStatus('Automatisch kopiëren lukte niet. De tekst is geselecteerd: kopieer hem zelf (lang drukken of Ctrl+C).', 'bad');
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(ta.value).then(function () { done(true); }, function () { done(fallback()); });
+    } else done(fallback());
+  }
+
+  function saveBackupFile() {
+    var d = new Date();
+    function two(n) { return (n < 10 ? '0' : '') + n; }
+    var name = 'keyboard-hulp-backup-' + d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate()) + '.txt';
+    var url = URL.createObjectURL(new Blob([$('bkText').value], { type: 'text/plain;charset=utf-8' }));
+    var a = document.createElement('a');
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
+    bkStatus('Bewaard als ' + name + '.', 'ok');
+  }
+
+  function doRestore() {
+    var list = checkRestore();
+    if (!list.length) return;
+    var r = restoreSongs(list);
+    $('backup').close();
+    var parts = [];
+    if (r.added) parts.push(r.added + (r.added === 1 ? ' liedje' : ' liedjes') + ' teruggezet');
+    if (r.renamed) parts.push(r.renamed + ' met "(uit back-up)" in de naam omdat je al een liedje met die naam had');
+    if (r.same) parts.push(r.same + (r.same === 1 ? ' liedje had je al' : ' liedjes had je al'));
+    toast(parts.join(', ') + '.');
+    if (r.added) { $('q').value = ''; $('q').focus(); }
+  }
+
   /* ---------- Melding ---------- */
   var toastTimer = 0;
   function toast(msg) {
@@ -716,6 +847,23 @@
     applySettings();
   });
   $('btnMidiIn').addEventListener('click', function () { connectMidi(false); });
+
+  $('btnBackup').addEventListener('click', function () { $('settings').close(); openBackup('export'); });
+  $('btnRestore').addEventListener('click', function () { $('settings').close(); openBackup('import'); });
+  $('bkForm').addEventListener('submit', function (e) { e.preventDefault(); if (bkMode === 'export') copyBackup(); else doRestore(); });
+  $('bkClose').addEventListener('click', function () { $('backup').close(); });
+  $('bkSaveFile').addEventListener('click', saveBackupFile);
+  $('bkText').addEventListener('input', function () { if (bkMode === 'import') checkRestore(); });
+  $('bkFileBtn').addEventListener('click', function () { $('bkFile').click(); });
+  $('bkFile').addEventListener('change', function (e) {
+    var f = e.target.files[0];
+    e.target.value = '';
+    if (!f) return;
+    var reader = new FileReader();
+    reader.onload = function () { $('bkText').value = String(reader.result || ''); checkRestore(); };
+    reader.onerror = function () { bkStatus('Het bestand kon niet gelezen worden.', 'bad'); };
+    reader.readAsText(f);
+  });
 
   document.addEventListener('keydown', function (e) {
     if (e.target.closest && e.target.closest('input, textarea, select, dialog')) return;

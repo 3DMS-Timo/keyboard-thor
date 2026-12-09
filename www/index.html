@@ -153,12 +153,39 @@
       <label class="check"><input type="checkbox" id="setAllLabels"> Letters op alle toetsen</label>
     </fieldset>
     <fieldset>
+      <legend>Back-up van je eigen liedjes</legend>
+      <p class="hint">Je eigen liedjes staan alleen op dit toestel. Maak een back-up voor je de app verwijdert of een nieuwe versie installeert. Zo zet je liedjes ook over naar een ander toestel.</p>
+      <div class="midi-row"><button id="btnBackup" class="btn ghost" type="button">Back-up maken</button><button id="btnRestore" class="btn ghost" type="button">Back-up terugzetten</button></div>
+    </fieldset>
+    <fieldset>
       <legend>Echt keyboard aansluiten</legend>
       <div class="midi-row"><button id="btnMidiIn" class="btn ghost" type="button">MIDI-keyboard verbinden</button><span id="midiStatus" class="meta"></span></div>
       <p class="hint">Sluit je keyboard met een USB-kabel aan (werkt in de Windows-app). Zet daarna <b>Oefenen</b> aan: de app gaat vanzelf naar de volgende noot als je de juiste toets speelt.</p>
     </fieldset>
     <p class="hint">De ingebouwde liedjes zijn traditioneel of vrij van auteursrecht. Eigen liedjes en instellingen blijven op dit toestel.</p>
     <div class="dlg-actions"><span class="spacer"></span><button class="btn primary" value="close">Klaar</button></div>
+  </form>
+</dialog>
+
+<dialog id="backup" class="dlg" aria-labelledby="bkHeading">
+  <form id="bkForm" method="dialog">
+    <h2 id="bkHeading">Back-up maken</h2>
+    <p id="bkIntro" class="hint"></p>
+    <div class="field">
+      <label id="bkLabel" for="bkText">Je back-up</label>
+      <textarea id="bkText" rows="9" spellcheck="false" autocapitalize="off"></textarea>
+      <p id="bkCheck" class="check" aria-live="polite"></p>
+    </div>
+    <div id="bkFileRow" class="midi-row">
+      <button id="bkFileBtn" class="btn ghost" type="button">Back-upbestand kiezen</button>
+      <input id="bkFile" type="file" accept=".txt,text/plain" hidden>
+    </div>
+    <div class="dlg-actions">
+      <span class="spacer"></span>
+      <button id="bkClose" class="btn ghost" type="button">Sluiten</button>
+      <button id="bkSaveFile" class="btn ghost" type="button">Opslaan als bestand</button>
+      <button id="bkMain" class="btn primary" type="submit">Kopiëren</button>
+    </div>
   </form>
 </dialog>
 
