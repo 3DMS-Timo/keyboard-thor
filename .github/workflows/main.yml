@@ -42,12 +42,46 @@ jobs:
           npx cap add android
           npx cap sync android
 
-      - name: App-icoon zetten
-        continue-on-error: true
+      # Eigen app-icoon (adaptief icoon, Android 8+) en opstartscherm, zonder extra hulpprogramma's.
+      - name: App-icoon en opstartscherm zetten
         run: |
-          mkdir -p assets
-          cp app-icon-1024.png assets/icon-only.png
-          npx --yes @capacitor/assets generate --android --iconBackgroundColor '#1c1d21' --iconBackgroundColorDark '#1c1d21'
+          RES=android/app/src/main/res
+          mkdir -p "$RES/drawable" "$RES/drawable-nodpi" "$RES/values" "$RES/mipmap-anydpi-v26"
+          cp app-icon-1024.png "$RES/drawable-nodpi/kh_icon_full.png"
+
+          cat > "$RES/values/kh_icon.xml" <<'EOF'
+          <resources>
+              <color name="kh_icon_background">#1C1D21</color>
+          </resources>
+          EOF
+
+          cat > "$RES/drawable/kh_icon_foreground.xml" <<'EOF'
+          <inset xmlns:android="http://schemas.android.com/apk/res/android"
+              android:drawable="@drawable/kh_icon_full"
+              android:inset="15%" />
+          EOF
+
+          for dir in "$RES"/mipmap-anydpi*; do
+            for name in ic_launcher ic_launcher_round; do
+              cat > "$dir/$name.xml" <<'EOF'
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@color/kh_icon_background" />
+              <foreground android:drawable="@drawable/kh_icon_foreground" />
+          </adaptive-icon>
+          EOF
+            done
+          done
+
+          find "$RES" -name 'splash.png' -delete
+          cat > "$RES/drawable/splash.xml" <<'EOF'
+          <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+              <item android:drawable="@color/kh_icon_background" />
+              <item android:width="144dp" android:height="144dp" android:gravity="center" android:drawable="@drawable/kh_icon_full" />
+          </layer-list>
+          EOF
+
+          echo "Icoonbestanden:"
+          ls -la "$RES"/mipmap-anydpi* "$RES/drawable" "$RES/drawable-nodpi"
 
       - name: APK bouwen
         working-directory: android
